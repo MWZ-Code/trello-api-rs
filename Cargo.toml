@@ -1,0 +1,19 @@
+[package]
+name = "trello-api"
+version = "0.1.0"
+edition = "2021"
+description = "Low-level Rust client for the Trello REST API"
+license = "MIT"
+
+[dependencies]
+reqwest = { version = "0.12", features = ["json", "multipart"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tower = { version = "0.5", features = ["util"] }
+tower-layer = "0.3"
+tower-service = "0.3"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full", "test-util"] }
