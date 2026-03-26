@@ -110,7 +110,7 @@ pub struct Board {
     pub starred: Option<bool>,
     /// Board memberships.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub memberships: Option<String>,
+    pub memberships: Option<Vec<serde_json::Value>>,
     /// Short link.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub short_link: Option<String>,
@@ -119,7 +119,7 @@ pub struct Board {
     pub subscribed: Option<bool>,
     /// Power-ups.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub power_ups: Option<String>,
+    pub power_ups: Option<Vec<serde_json::Value>>,
     /// Date of last activity.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub date_last_activity: Option<String>,
@@ -128,7 +128,7 @@ pub struct Board {
     pub date_last_view: Option<String>,
     /// Tags.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub id_tags: Option<String>,
+    pub id_tags: Option<Vec<String>>,
     /// Date plugin was disabled.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub date_plugin_disable: Option<String>,
