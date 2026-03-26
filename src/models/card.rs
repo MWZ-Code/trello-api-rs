@@ -111,7 +111,8 @@ pub struct Card {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub address: Option<String>,
     /// Card attachments.
-    pub attachments: Vec<Attachment>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<Vec<Attachment>>,
     /// Badge counts.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub badges: Option<CardBadges>,
@@ -138,23 +139,23 @@ pub struct Card {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub due: Option<String>,
     /// Due date reminder.
-    pub due_reminder: Option<String>,
+    pub due_reminder: Option<serde_json::Value>,
     /// Email address for the card.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub email: Option<String>,
     /// Board ID.
     pub id_board: TrelloId,
     /// Checklist IDs.
-    pub id_checklists: Vec<serde_json::Value>,
+    pub id_checklists: Vec<String>,
     /// Label IDs.
-    pub id_labels: Vec<serde_json::Value>,
+    pub id_labels: Vec<String>,
     /// List ID.
     pub id_list: TrelloId,
     /// Member IDs.
-    pub id_members: Vec<serde_json::Value>,
+    pub id_members: Vec<String>,
     /// Voted member IDs.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub id_members_voted: Option<Vec<serde_json::Value>>,
+    pub id_members_voted: Option<Vec<String>>,
     /// Short numeric ID.
     pub id_short: i64,
     /// Cover attachment ID.
@@ -182,21 +183,25 @@ pub struct Card {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub short_url: Option<String>,
     /// Whether subscribed.
-    pub subscribed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscribed: Option<bool>,
     /// Stickers.
-    pub stickers: Vec<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stickers: Option<Vec<serde_json::Value>>,
     /// Full URL.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
     /// Whether this is a template.
-    pub is_template: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_template: Option<bool>,
     /// Cover settings.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cover: Option<CardCover>,
     /// Card role.
     pub card_role: Option<serde_json::Value>,
     /// Whether the due date is complete.
-    pub due_complete: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub due_complete: Option<bool>,
     /// Start date.
     pub start: Option<serde_json::Value>,
 }
@@ -217,7 +222,7 @@ mod tests {
         Card {
             id: TrelloId::new("card1"),
             address: None,
-            attachments: vec![],
+            attachments: Some(vec![]),
             badges: None,
             check_item_states: None,
             closed: false,
@@ -245,13 +250,13 @@ mod tests {
             pos: 16384.0,
             short_link: "abc123".into(),
             short_url: None,
-            subscribed: false,
-            stickers: vec![],
+            subscribed: Some(false),
+            stickers: Some(vec![]),
             url: None,
-            is_template: false,
+            is_template: Some(false),
             cover: None,
             card_role: None,
-            due_complete: false,
+            due_complete: Some(false),
             start: None,
         }
     }
