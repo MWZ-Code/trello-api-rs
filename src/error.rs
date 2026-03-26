@@ -23,4 +23,13 @@ pub enum TrelloError {
     /// A serialization or deserialization error occurred.
     #[error("Serialization error: {0}")]
     Serde(#[from] serde_json::Error),
+
+    /// A deserialization error with the JSON path to the failing field.
+    /// Only produced when the `debug-serde` feature is enabled.
+    #[cfg(feature = "debug-serde")]
+    #[error("Deserialization error at {path}: {source}")]
+    SerdePathError {
+        path: String,
+        source: serde_json::Error,
+    },
 }

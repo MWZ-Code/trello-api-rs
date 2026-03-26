@@ -94,7 +94,7 @@ impl BaseClient {
             }
         }
 
-        let result: T = serde_json::from_value(raw_value)?;
+        let result: T = deserialize_value(raw_value)?;
         Ok(result)
     }
 
@@ -140,7 +140,7 @@ impl BaseClient {
             }
         }
 
-        let result: T = serde_json::from_value(raw_value)?;
+        let result: T = deserialize_value(raw_value)?;
         Ok(result)
     }
 
@@ -167,6 +167,23 @@ impl BaseClient {
         url.push_str(&query_parts.join("&"));
 
         url
+    }
+}
+
+#[cfg(not(feature = "debug-serde"))]
+fn deserialize_value<T: DeserializeOwned>(value: serde_json::Value) -> Result<T, TrelloError> {
+    Ok(serde_json::from_value(value)?)
+}
+
+#[cfg(feature = "debug-serde")]
+fn deserialize_value<T: DeserializeOwned>(value: serde_json::Value) -> Result<T, TrelloError> {
+    let deserializer = serde_path_to_error::deserialize(value);
+    match deserializer {
+        Ok(v) => Ok(v),
+        Err(e) => Err(TrelloError::SerdePathError {
+            path: e.path().to_string(),
+            source: e.into_inner(),
+        }),
     }
 }
 

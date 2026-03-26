@@ -120,7 +120,7 @@ pub struct Preferences {
     pub hide_votes: Option<bool>,
     /// Invitation settings.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub invitations: Option<Vec<String>>,
+    pub invitations: Option<serde_json::Value>,
     /// Whether this is a template.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub is_template: Option<bool>,

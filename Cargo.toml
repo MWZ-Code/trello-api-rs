@@ -10,10 +10,15 @@ reqwest = { version = "0.12", features = ["json", "multipart"] }
 tokio = { version = "1", features = ["full"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+serde_path_to_error = { version = "0.1", optional = true }
 thiserror = "2"
 tower = { version = "0.5", features = ["util"] }
 tower-layer = "0.3"
 tower-service = "0.3"
 
+[features]
+debug-serde = ["serde_path_to_error"]
+
 [dev-dependencies]
 tokio = { version = "1", features = ["full", "test-util"] }
+dotenvy = "0.15"
