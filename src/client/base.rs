@@ -171,12 +171,12 @@ impl BaseClient {
 }
 
 #[cfg(not(feature = "debug-serde"))]
-fn deserialize_value<T: DeserializeOwned>(value: serde_json::Value) -> Result<T, TrelloError> {
+pub(crate) fn deserialize_value<T: DeserializeOwned>(value: serde_json::Value) -> Result<T, TrelloError> {
     Ok(serde_json::from_value(value)?)
 }
 
 #[cfg(feature = "debug-serde")]
-fn deserialize_value<T: DeserializeOwned>(value: serde_json::Value) -> Result<T, TrelloError> {
+pub(crate) fn deserialize_value<T: DeserializeOwned>(value: serde_json::Value) -> Result<T, TrelloError> {
     let deserializer = serde_path_to_error::deserialize(value);
     match deserializer {
         Ok(v) => Ok(v),
@@ -275,5 +275,290 @@ mod tests {
         let debug = format!("{:?}", client);
         assert!(debug.contains("BaseClient"));
         assert!(debug.contains("base_url"));
+    }
+
+    // -------------------------------------------------------------------
+    // deserialize_value: standard serde error (no path info)
+    // -------------------------------------------------------------------
+
+    #[cfg(not(feature = "debug-serde"))]
+    mod serde_standard {
+        use super::*;
+        use crate::models::{Card, Label, Member};
+
+        #[test]
+        fn card_wrong_type_produces_serde_error() {
+            let json = serde_json::json!({
+                "id": "card1",
+                "closed": "not_a_bool",
+                "desc": "test",
+                "idBoard": "board1",
+                "idChecklists": [],
+                "idLabels": [],
+                "idList": "list1",
+                "idMembers": [],
+                "idShort": 1,
+                "name": "Test",
+                "pos": 1.0,
+                "shortLink": "abc",
+                "dueReminder": null,
+                "cardRole": null,
+                "start": null
+            });
+            let result = deserialize_value::<Card>(json);
+            assert!(matches!(result.unwrap_err(), TrelloError::Serde(_)));
+        }
+
+        #[test]
+        fn vec_card_wrong_type_produces_serde_error() {
+            let json = serde_json::json!([
+                {
+                    "id": "card1", "closed": false, "desc": "",
+                    "idBoard": "b1", "idChecklists": [], "idLabels": [],
+                    "idList": "l1", "idMembers": [], "idShort": 1,
+                    "name": "OK", "pos": 1.0, "shortLink": "a",
+                    "dueReminder": null, "cardRole": null, "start": null
+                },
+                {
+                    "id": "card2", "closed": 42,
+                    "desc": "", "idBoard": "b1", "idChecklists": [],
+                    "idLabels": [], "idList": "l1", "idMembers": [],
+                    "idShort": 2, "name": "Bad", "pos": 2.0,
+                    "shortLink": "b", "dueReminder": null,
+                    "cardRole": null, "start": null
+                }
+            ]);
+            let result = deserialize_value::<Vec<Card>>(json);
+            assert!(matches!(result.unwrap_err(), TrelloError::Serde(_)));
+        }
+
+        #[test]
+        fn label_wrong_type_produces_serde_error() {
+            // id expects a string (TrelloId), not a number
+            let json = serde_json::json!({"id": 42});
+            let result = deserialize_value::<Label>(json);
+            assert!(matches!(result.unwrap_err(), TrelloError::Serde(_)));
+        }
+
+        #[test]
+        fn member_wrong_type_produces_serde_error() {
+            // activityBlocked expects bool, not string
+            let json = serde_json::json!({"activityBlocked": "yes"});
+            let result = deserialize_value::<Member>(json);
+            assert!(matches!(result.unwrap_err(), TrelloError::Serde(_)));
+        }
+    }
+
+    // -------------------------------------------------------------------
+    // deserialize_value: serde_path_to_error (with path info)
+    // -------------------------------------------------------------------
+
+    #[cfg(feature = "debug-serde")]
+    mod serde_path {
+        use super::*;
+        use crate::models::{Card, Label, Member};
+
+        /// Helper: build a minimal valid Card JSON, then apply overrides.
+        fn card_json(overrides: serde_json::Value) -> serde_json::Value {
+            let mut base = serde_json::json!({
+                "id": "card1",
+                "closed": false,
+                "desc": "",
+                "idBoard": "board1",
+                "idChecklists": [],
+                "idLabels": [],
+                "idList": "list1",
+                "idMembers": [],
+                "idShort": 1,
+                "name": "Test",
+                "pos": 1.0,
+                "shortLink": "abc",
+                "dueReminder": null,
+                "cardRole": null,
+                "start": null
+            });
+            if let (Some(base_obj), Some(over_obj)) =
+                (base.as_object_mut(), overrides.as_object())
+            {
+                for (k, v) in over_obj {
+                    base_obj.insert(k.clone(), v.clone());
+                }
+            }
+            base
+        }
+
+        #[test]
+        fn card_closed_wrong_type_reports_path() {
+            let json = card_json(serde_json::json!({"closed": "not_a_bool"}));
+            let err = deserialize_value::<Card>(json).unwrap_err();
+            match err {
+                TrelloError::SerdePathError { path, .. } => {
+                    assert_eq!(path, "closed", "expected path to point at 'closed'");
+                }
+                other => panic!("expected SerdePathError, got: {other:?}"),
+            }
+        }
+
+        #[test]
+        fn card_id_short_wrong_type_reports_path() {
+            let json = card_json(serde_json::json!({"idShort": "not_a_number"}));
+            let err = deserialize_value::<Card>(json).unwrap_err();
+            match err {
+                TrelloError::SerdePathError { path, .. } => {
+                    assert_eq!(path, "idShort");
+                }
+                other => panic!("expected SerdePathError, got: {other:?}"),
+            }
+        }
+
+        #[test]
+        fn card_pos_wrong_type_reports_path() {
+            let json = card_json(serde_json::json!({"pos": "not_a_float"}));
+            let err = deserialize_value::<Card>(json).unwrap_err();
+            match err {
+                TrelloError::SerdePathError { path, .. } => {
+                    assert_eq!(path, "pos");
+                }
+                other => panic!("expected SerdePathError, got: {other:?}"),
+            }
+        }
+
+        #[test]
+        fn card_id_checklists_element_wrong_type_reports_path() {
+            let json = card_json(serde_json::json!({"idChecklists": [42]}));
+            let err = deserialize_value::<Card>(json).unwrap_err();
+            match err {
+                TrelloError::SerdePathError { path, .. } => {
+                    assert_eq!(path, "idChecklists[0]");
+                }
+                other => panic!("expected SerdePathError, got: {other:?}"),
+            }
+        }
+
+        #[test]
+        fn card_nested_badges_wrong_type_reports_path() {
+            let json = card_json(serde_json::json!({
+                "badges": {"votes": "not_a_number"}
+            }));
+            let err = deserialize_value::<Card>(json).unwrap_err();
+            match err {
+                TrelloError::SerdePathError { path, .. } => {
+                    assert_eq!(path, "badges.votes");
+                }
+                other => panic!("expected SerdePathError, got: {other:?}"),
+            }
+        }
+
+        #[test]
+        fn vec_card_error_in_second_element_reports_index() {
+            let good = card_json(serde_json::json!({}));
+            let bad = card_json(serde_json::json!({"closed": 42}));
+            let json = serde_json::json!([good, bad]);
+            let err = deserialize_value::<Vec<Card>>(json).unwrap_err();
+            match err {
+                TrelloError::SerdePathError { path, .. } => {
+                    assert!(
+                        path.starts_with("[1]"),
+                        "expected path starting with [1], got: {path}"
+                    );
+                }
+                other => panic!("expected SerdePathError, got: {other:?}"),
+            }
+        }
+
+        #[test]
+        fn label_wrong_type_reports_path() {
+            let json = serde_json::json!({"id": 42});
+            let err = deserialize_value::<Label>(json).unwrap_err();
+            match err {
+                TrelloError::SerdePathError { path, .. } => {
+                    assert_eq!(path, "id");
+                }
+                other => panic!("expected SerdePathError, got: {other:?}"),
+            }
+        }
+
+        #[test]
+        fn vec_label_error_in_second_element_reports_index() {
+            let json = serde_json::json!([
+                {"id": "lab1"},
+                {"id": 999}
+            ]);
+            let err = deserialize_value::<Vec<Label>>(json).unwrap_err();
+            match err {
+                TrelloError::SerdePathError { path, .. } => {
+                    assert!(path.starts_with("[1]"), "expected [1], got: {path}");
+                }
+                other => panic!("expected SerdePathError, got: {other:?}"),
+            }
+        }
+
+        #[test]
+        fn member_wrong_type_reports_path() {
+            let json = serde_json::json!({"activityBlocked": "yes"});
+            let err = deserialize_value::<Member>(json).unwrap_err();
+            match err {
+                TrelloError::SerdePathError { path, .. } => {
+                    assert_eq!(path, "activityBlocked");
+                }
+                other => panic!("expected SerdePathError, got: {other:?}"),
+            }
+        }
+
+        #[test]
+        fn member_nested_prefs_wrong_type_reports_path() {
+            let json = serde_json::json!({
+                "prefs": {"colorBlind": "yes"}
+            });
+            let err = deserialize_value::<Member>(json).unwrap_err();
+            match err {
+                TrelloError::SerdePathError { path, .. } => {
+                    assert_eq!(path, "prefs.colorBlind");
+                }
+                other => panic!("expected SerdePathError, got: {other:?}"),
+            }
+        }
+
+        #[test]
+        fn vec_member_error_in_second_element_reports_index() {
+            let json = serde_json::json!([
+                {"id": "m1"},
+                {"id": 999}
+            ]);
+            let err = deserialize_value::<Vec<Member>>(json).unwrap_err();
+            match err {
+                TrelloError::SerdePathError { path, .. } => {
+                    assert!(path.starts_with("[1]"), "expected [1], got: {path}");
+                }
+                other => panic!("expected SerdePathError, got: {other:?}"),
+            }
+        }
+
+        #[test]
+        fn error_display_includes_path() {
+            let json = card_json(serde_json::json!({"closed": "bad"}));
+            let err = deserialize_value::<Card>(json).unwrap_err();
+            let msg = err.to_string();
+            assert!(
+                msg.contains("closed"),
+                "Display should include field path, got: {msg}"
+            );
+            assert!(
+                msg.contains("Deserialization error at"),
+                "Display should use SerdePathError format, got: {msg}"
+            );
+        }
+
+        #[test]
+        fn valid_card_succeeds() {
+            let json = card_json(serde_json::json!({}));
+            assert!(deserialize_value::<Card>(json).is_ok());
+        }
+
+        #[test]
+        fn valid_vec_card_succeeds() {
+            let json = serde_json::json!([card_json(serde_json::json!({}))]);
+            assert!(deserialize_value::<Vec<Card>>(json).is_ok());
+        }
     }
 }

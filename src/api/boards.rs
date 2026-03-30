@@ -377,7 +377,7 @@ impl<'a> Boards<'a> {
     pub async fn get_board_cards(
         &self,
         params: &parameters::GetBoardCards,
-    ) -> Result<serde_json::Value, TrelloError> {
+    ) -> Result<Vec<models::Card>, TrelloError> {
         let path = format!("/boards/{}/cards", params.id);
         self.client
             .send_request(Method::GET, &path, None, None)
@@ -391,7 +391,7 @@ impl<'a> Boards<'a> {
         callback: F,
     ) -> Result<(), TrelloError>
     where
-        F: FnOnce(Result<serde_json::Value, TrelloError>) + Send,
+        F: FnOnce(Result<Vec<models::Card>, TrelloError>) + Send,
     {
         let result = self.get_board_cards(params).await;
         callback(result);
@@ -406,7 +406,7 @@ impl<'a> Boards<'a> {
     pub async fn get_board_cards_filter(
         &self,
         params: &parameters::GetBoardCardsFilter,
-    ) -> Result<serde_json::Value, TrelloError> {
+    ) -> Result<Vec<models::Card>, TrelloError> {
         let path = format!("/boards/{}/cards/{}", params.id, params.filter);
         self.client
             .send_request(Method::GET, &path, None, None)
@@ -420,7 +420,7 @@ impl<'a> Boards<'a> {
         callback: F,
     ) -> Result<(), TrelloError>
     where
-        F: FnOnce(Result<serde_json::Value, TrelloError>) + Send,
+        F: FnOnce(Result<Vec<models::Card>, TrelloError>) + Send,
     {
         let result = self.get_board_cards_filter(params).await;
         callback(result);
@@ -464,7 +464,7 @@ impl<'a> Boards<'a> {
     pub async fn get_board_labels(
         &self,
         params: &parameters::GetBoardLabels,
-    ) -> Result<serde_json::Value, TrelloError> {
+    ) -> Result<Vec<models::Label>, TrelloError> {
         let path = format!("/boards/{}/labels", params.id);
         let query = json!({
             "fields": params.fields,
@@ -482,7 +482,7 @@ impl<'a> Boards<'a> {
         callback: F,
     ) -> Result<(), TrelloError>
     where
-        F: FnOnce(Result<serde_json::Value, TrelloError>) + Send,
+        F: FnOnce(Result<Vec<models::Label>, TrelloError>) + Send,
     {
         let result = self.get_board_labels(params).await;
         callback(result);
@@ -627,7 +627,7 @@ impl<'a> Boards<'a> {
     pub async fn get_board_members(
         &self,
         params: &parameters::GetBoardMembers,
-    ) -> Result<serde_json::Value, TrelloError> {
+    ) -> Result<Vec<models::Member>, TrelloError> {
         let path = format!("/boards/{}/members", params.id);
         self.client
             .send_request(Method::GET, &path, None, None)
@@ -641,7 +641,7 @@ impl<'a> Boards<'a> {
         callback: F,
     ) -> Result<(), TrelloError>
     where
-        F: FnOnce(Result<serde_json::Value, TrelloError>) + Send,
+        F: FnOnce(Result<Vec<models::Member>, TrelloError>) + Send,
     {
         let result = self.get_board_members(params).await;
         callback(result);
