@@ -1,7 +1,30 @@
 //! Common types shared across multiple models.
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use super::TrelloId;
+
+/// Deserialize a value that may be either a JSON number or a string-encoded number.
+/// Handles Trello API fields like `ixUpdate` that are returned as `"69"` instead of `69`.
+pub(crate) fn deserialize_option_i64_from_string<'de, D>(deserializer: D) -> Result<Option<i64>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    use serde::de;
+
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum StringOrInt {
+        Int(i64),
+        Str(String),
+        Null,
+    }
+
+    match StringOrInt::deserialize(deserializer)? {
+        StringOrInt::Int(v) => Ok(Some(v)),
+        StringOrInt::Str(s) => s.parse::<i64>().map(Some).map_err(de::Error::custom),
+        StringOrInt::Null => Ok(None),
+    }
+}
 
 /// A single limits threshold object.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

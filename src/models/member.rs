@@ -254,7 +254,7 @@ pub struct Member {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub is_aa_mastered: Option<bool>,
     /// Update index.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "super::common::deserialize_option_i64_from_string")]
     pub ix_update: Option<i64>,
     /// Pinned board IDs.
     #[serde(skip_serializing_if = "Option::is_none")]

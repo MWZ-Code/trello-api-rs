@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use super::{Limits, Preferences, TrelloId};
+use super::common::deserialize_option_i64_from_string;
 
 /// A board background.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -136,7 +137,7 @@ pub struct Board {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub creation_method: Option<String>,
     /// Update index.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "deserialize_option_i64_from_string")]
     pub ix_update: Option<i64>,
     /// Template gallery.
     #[serde(skip_serializing_if = "Option::is_none")]
