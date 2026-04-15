@@ -19,21 +19,29 @@ pub struct Attachment {
     /// ID of the member who added the attachment.
     pub id_member: TrelloId,
     /// Whether this is an uploaded file.
+    #[serde(default)]
     pub is_upload: bool,
-    /// MIME type of the attachment.
-    pub mime_type: String,
+    /// MIME type of the attachment. Null for some URL attachments.
+    #[serde(default)]
+    pub mime_type: Option<String>,
     /// Display name of the attachment.
+    #[serde(default)]
     pub name: String,
     /// Preview images at various sizes.
+    #[serde(default)]
     pub previews: Vec<Preview>,
     /// URL of the attachment.
+    #[serde(default)]
     pub url: String,
     /// Position.
+    #[serde(default)]
     pub pos: f64,
     /// Original file name. Null for URL attachments.
+    #[serde(default)]
     pub file_name: Option<String>,
     /// Limits for this attachment.
-    pub limits: Limits,
+    #[serde(default)]
+    pub limits: Option<Limits>,
 }
 
 #[cfg(test)]
@@ -48,13 +56,13 @@ mod tests {
             edge_color: Some(serde_json::json!("#ff0000")),
             id_member: TrelloId::new("mem1"),
             is_upload: true,
-            mime_type: "image/png".into(),
+            mime_type: Some("image/png".into()),
             name: "screenshot.png".into(),
             previews: vec![],
             url: "https://trello.com/att1.png".into(),
             pos: 16384.0,
             file_name: Some("screenshot.png".into()),
-            limits: Limits { attachments: None },
+            limits: Some(Limits { attachments: None }),
         }
     }
 
